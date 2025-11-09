@@ -1,0 +1,99 @@
+SET TIME ZONE 'UTC'
+
+DROP TABLE IF EXISTS review CASCADE;
+DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS user_auth CASCADE;
+DROP TABLE IF EXISTS products CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
+
+CREATE TABLE users(
+	user_id SERIAL PRIMARY KEY,
+	role VARCHAR(255) NOT NULL,
+	username VARCHAR(255) NOT NULL UNIQUE,
+	email VARCHAR(255) NOT NULL UNIQUE,
+	first_name VARCHAR(255) NOT NULL,
+	last_name VARCHAR(255) NOT NULL,
+	created TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	last_login timestamp WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE categories(
+	category_id SERIAL PRIMARY KEY,
+	name VARCHAR(255),
+	description VARCHAR(1048) 
+);
+
+CREATE TABLE user_auth(
+	user_id INTEGER PRIMARY KEY,
+	password_hash BYTEA NOT NULL,
+	salt BYTEA NOT NULL,
+	active BOOL NOT NULL,
+	
+	CONSTRAINT fk_users
+		FOREIGN KEY(user_id)
+		REFERENCES users(user_id)
+		ON DELETE CASCADE
+);
+
+CREATE TABLE products(
+	product_id SERIAL PRIMARY KEY,
+	user_id INTEGER NOT NULL,
+	category_id INTEGER NOT NULL,
+	name VARCHAR(255) NOT NULL UNIQUE,
+	price DECIMAL(6,2) NOT NULL,
+	weight DECIMAL(6,2) NOT NULL,
+	quantity INTEGER NOT NULL,
+	description VARCHAR(2048),
+	in_stock BOOL NOT NULL,
+	
+	CONSTRAINT fk_users
+		FOREIGN KEY(user_id)
+		REFERENCES users(user_id)
+		ON DELETE CASCADE,
+		
+	CONSTRAINT fk_categories
+		FOREIGN KEY(category_id)
+		REFERENCES categories(category_id)
+		ON DELETE RESTRICT
+);
+
+CREATE TABLE orders(
+	order_id SERIAL PRIMARY KEY,
+	product_id INTEGER NOT NULL,
+	user_id INTEGER NOT NULL,
+	quantity INTEGER NOT NULL,
+	address VARCHAR(255) NOT NULL,
+	order_date DATE NOT NULL,
+	order_status VARCHAR(255) NOT NULL,
+	payment_status BOOL NOT NULL,
+	
+	CONSTRAINT fk_products
+		FOREIGN KEY(product_id)
+		REFERENCES products(product_id)
+		ON DELETE RESTRICT,
+	
+	CONSTRAINT fk_users
+		FOREIGN KEY(user_id)
+		REFERENCES users(user_id)
+		ON DELETE RESTRICT
+);
+
+CREATE TABLE review(
+	review_id SERIAL PRIMARY KEY,
+	user_id INTEGER NOT NULL,
+	product_id INTEGER NOT NULL,
+	stars INTEGER NOT NULL,
+	comment VARCHAR(2048) NOT NULL,
+	last_modify DATE NOT NULL,
+	
+	CONSTRAINT fk_users
+		FOREIGN KEY(user_id)
+		REFERENCES users(user_id)
+		ON DELETE CASCADE,
+		
+	CONSTRAINT fk_products
+		FOREIGN KEY(product_id)
+		REFERENCES products(product_id)
+		ON DELETE CASCADE
+);
